@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KIIP Level 4 Quiz - Lesson 3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Freehand&family=Kantumruy+Pro:wght@300;400;700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kantumruy Pro', 'Noto Sans KR', sans-serif; background-color: #f0f4f8; }
+        .khmer-hand { font-family: 'Freehand', cursive; }
+        .answer-btn { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .power-up-active { filter: grayscale(100%); opacity: 0.5; pointer-events: none; }
+        .hidden-content { display: none; }
+        .revealed { display: block !important; animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4">
+
+    <div id="app" class="max-w-2xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col min-h-[90vh]">
+        
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-white text-center relative">
+            <h1 class="text-xl font-bold mb-1">KIIP Level 4 (중급 2)</h1>
+            <p class="text-sm opacity-90">មេរៀនទី ៣៖ 갈등과 해결 (ជម្លោះ និងការដោះស្រាយ)</p>
+            <div id="progress-bar" class="absolute bottom-0 left-0 h-1 bg-yellow-400 transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="flex-grow flex flex-col items-center justify-center p-8 space-y-6">
+            <div class="text-6xl mb-4">✍️</div>
+            <h2 class="text-2xl font-bold text-gray-800 text-center">វិញ្ញាសាសាកល្បង 중간평가</h2>
+            <div class="bg-blue-50 p-4 rounded-xl text-sm text-blue-800 space-y-2">
+                <p>• ផ្នែកពាក្យសព្ទ និងវេយ្យាករណ៍ (១-១០)</p>
+                <p>• ផ្នែកការអានយល់ន័យ (១១-២៥)</p>
+                <p>• ផ្នែកវប្បធម៌កូរ៉េ (២៦-៣០)</p>
+            </div>
+            <button onclick="startQuiz()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl shadow-lg transition-transform active:scale-95">
+                ចាប់ផ្ដើមតេស្តឥឡូវនេះ
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden flex-grow flex flex-col p-5">
+            <!-- Top Controls -->
+            <div class="flex justify-between items-center mb-4">
+                <div class="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+                    សំណួរ <span id="current-q-num">1</span>/30
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="toggleAudio()" id="audio-btn" class="p-2 bg-gray-100 rounded-full hover:bg-gray-200 text-xl" title="Play/Stop Audio">🔈</button>
+                </div>
+            </div>
+
+            <!-- Game Power-ups -->
+            <div id="power-ups" class="grid grid-cols-3 gap-2 mb-6">
+                <button onclick="powerUpTranslateQ()" id="p-trans-q" class="flex flex-col items-center p-2 bg-yellow-50 rounded-xl border border-yellow-200 hover:bg-yellow-100">
+                    <span class="text-xl">🇰🇭</span>
+                    <span class="text-[10px] font-bold">បកប្រែសំណួរ</span>
+                </button>
+                <button onclick="powerUpFiftyFifty()" id="p-5050" class="flex flex-col items-center p-2 bg-green-50 rounded-xl border border-green-200 hover:bg-green-100">
+                    <span class="text-xl">🌓</span>
+                    <span class="text-[10px] font-bold">កាត់ ៥០/៥០</span>
+                </button>
+                <button onclick="powerUpTranslateA()" id="p-trans-a" class="flex flex-col items-center p-2 bg-purple-50 rounded-xl border border-purple-200 hover:bg-purple-100">
+                    <span class="text-xl">📑</span>
+                    <span class="text-[10px] font-bold">បកប្រែចម្លើយ</span>
+                </button>
+            </div>
+
+            <!-- Question Area -->
+            <div class="mb-6 flex-grow overflow-y-auto custom-scroll pr-2">
+                <h3 id="question-text" class="text-lg font-bold text-gray-800 leading-relaxed mb-2"></h3>
+                <p id="question-trans" class="hidden text-sm text-blue-600 font-medium bg-blue-50 p-2 rounded-lg italic"></p>
+                
+                <div id="options-container" class="space-y-3 mt-4">
+                    <!-- Buttons will be injected here -->
+                </div>
+            </div>
+
+            <!-- Explanation Area (Initially Hidden) -->
+            <div id="explanation-area" class="hidden mt-4 p-4 bg-gray-50 rounded-2xl border-t-4 border-indigo-500 animate-fadeIn">
+                <div class="flex items-start space-x-2 mb-2">
+                    <span class="text-green-600 font-bold">✅ ការពន្យល់៖</span>
+                </div>
+                <p id="explanation-text" class="text-sm text-gray-700 leading-relaxed mb-4"></p>
+                <div id="word-breakdown" class="grid grid-cols-1 gap-1 text-xs text-gray-500 bg-white p-3 rounded-xl border border-gray-100">
+                </div>
+                <button onclick="nextQuestion()" class="w-full mt-4 bg-indigo-600 text-white font-bold py-3 rounded-xl shadow-md hover:bg-indigo-700 transition-all">
+                    បន្តទៅសំណួរបន្ទាប់ ➜
+                </button>
+            </div>
+        </div>
+
+        <!-- End Screen -->
+        <div id="end-screen" class="hidden flex-grow flex flex-col items-center justify-center p-8 text-center">
+            <div id="score-emoji" class="text-7xl mb-4">🏆</div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">រួចរាល់!</h2>
+            <p class="text-gray-600 mb-6 italic">អ្នកធ្វើបាន <span id="final-score" class="font-bold text-indigo-600">0</span> ក្នុងចំណោម 30 សំណួរ</p>
+            <div class="flex flex-col w-full space-y-3">
+                <button onclick="reviewAnswers()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-2xl shadow-lg">
+                    ឆែកមើលចម្លើយឡើងវិញ 🔍
+                </button>
+                <button onclick="location.reload()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-4 rounded-2xl">
+                    ធ្វើតេស្តម្ដងទៀត 🔄
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                q: "[1-10] 다음 ( )에 들어갈 가장 알맞은 것을 고르십시오.\n\n두 사람 사이에 ( )이 생겨서 한참 동안 이야기를 안 했다.",
+                t: "ចូរជ្រើសរើសពាក្យដែលសមស្របបំផុតដើម្បីបំពេញក្នុងចន្លោះ។\nដោយសារមាន ( ) រវាងអ្នកទាំងពីរ ទើបពួកគេមិនបាននិយាយរកគ្នាអស់រយៈពេលយ៉ាងយូរ។",
+                options: ["오해", "화해", "칭찬", "격려"],
+                optionsT: ["ការយល់ច្រឡំ", "ការផ្សះផ្សា", "ការសរសើរ", "ការលើកទឹកចិត្ត"],
+                correct: 0,
+                explain: "នៅពេលមនុស្សពីរនាក់មានការយល់ច្រឡំ (오해) ពួកគេច្រើនតែមិននិយាយរកគ្នា។",
+                words: [
+                    {k: "오해", m: "ការយល់ច្រឡំ"},
+                    {k: "생기다", m: "កើតឡើង/មានឡើង"},
+                    {k: "한참 동안", m: "អស់រយៈពេលមួយសន្ទុះធំ/យូរ"}
+                ]
+            },
+            {
+                q: "친구와 말다툼을 한 후에 먼저 ( )를 해서 사이가 좋아졌다.",
+                t: "បន្ទាប់ពីបានឈ្លោះប្រកែកគ្នាជាមួយមិត្តភក្តិមក ខ្ញុំបាន ( ) មុន ទើបទំនាក់ទំនងបានល្អប្រសើរឡើងវិញ។",
+                options: ["불평", "조언", "사과", "부탁"],
+                optionsT: ["ការរអ៊ូរទាំ", "ដំបូន្មាន", "ការសុំទោស", "ការជួយពឹងពាក់"],
+                correct: 2,
+                explain: "ដើម្បីឱ្យទំនាក់ទំនងល្អឡើងវិញក្រោយឈ្លោះគ្នា យើងត្រូវធ្វើការសុំទោស (사과)។",
+                words: [
+                    {k: "말다툼", m: "ការឈ្លោះប្រកែក"},
+                    {k: "먼저", m: "មុន/ជាមុន"},
+                    {k: "사이가 좋아지다", m: "ទំនាក់ទំនងល្អឡើងវិញ"}
+                ]
+            },
+            {
+                q: "밑줄 친 부분과 의미가 비슷한 것을 고르십시오.\n\n그 소문을 듣고 화가 났지만 <u>꾹 참았다</u>.",
+                t: "ចូរជ្រើសរើសពាក្យដែលមានន័យស្រដៀងនឹងពាក្យដែលបានគូសបន្ទាត់ក្រោម។\nឮពាក្យចចាមអារ៉ាមនោះហើយខ្ញុំខឹងណាស់ ប៉ុន្តែខ្ញុំបាន<u>សង្កត់ចិត្តអត់ធ្មត់</u>។",
+                options: ["이해했다", "해소했다", "표현했다", "억제했다"],
+                optionsT: ["បានយល់", "បានដោះស្រាយ/កម្ចាត់ចោល", "បានបញ្ចេញមកក្រៅ", "បានទប់ចិត្ត/សង្កត់ចិត្ត"],
+                correct: 3,
+                explain: "ពាក្យ '꾹 참다' (អត់ធ្មត់ខ្លាំង) មានន័យស្រដៀងនឹង '억제하다' (ការទប់ស្កាត់/សង្កត់អារម្មណ៍)។",
+                words: [
+                    {k: "소문", m: "ពាក្យចចាមអារ៉ាម"},
+                    {k: "화가 나다", m: "ខឹង"},
+                    {k: "억제하다", m: "ទប់ចិត្ត/សង្កត់ចិត្ត"}
+                ]
+            },
+            {
+                q: "고향을 떠나 한국에 와서 살다 보니 고향 생각이 ( ).",
+                t: "ចាប់តាំងពីចាកចេញពីស្រុកកំណើតមកផ្ដេកផ្ដួលនៅកូរ៉េមក ខ្ញុំតែងតែ ( ) ស្រុកកំណើត។",
+                options: ["나곤 한다", "나야 한다", "날 뿐이다", "날 리가 없다"],
+                optionsT: ["តែងតែ... (ទម្លាប់)", "ត្រូវតែ...", "គ្រាន់តែ...", "គ្មានផ្លូវនឹង..."],
+                correct: 0,
+                explain: "វេយ្យាករណ៍ '-곤 하다' ប្រើសម្រាប់បង្ហាញពីសកម្មភាព ឬស្ថានភាពដែលកើតឡើងដដែលៗជាទម្លាប់។",
+                words: [
+                    {k: "떠나다", m: "ចាកចេញ"},
+                    {k: "살다 보니", m: "រស់នៅយូរៗទៅទើបដឹងថា..."},
+                    {k: "생각이 나다", m: "នឹកឃើញ/នឹក"}
+                ]
+            },
+            {
+                q: "업무 때문에 스트레스가 많이 ( ) 때는 운동을 하는 것이 좋다.",
+                t: "នៅពេលដែលស្ត្រេស ( ) ច្រើនដោយសារតែការងារ ការហាត់ប្រាណគឺជាជម្រើសដ៏ល្អ។",
+                options: ["푸는", "쌓이는", "지키는", "풀리는"],
+                optionsT: ["ដោះស្រាយ/កម្ចាត់ (Active)", "សន្សំ/គរឡើង (Passive)", "រក្សា/ការពារ", "ត្រូវបានដោះស្រាយ"],
+                correct: 1,
+                explain: "ស្ត្រេសត្រូវប្រើជាមួយពាក្យ '쌓이다' (គរឡើង/សន្សំឡើង)។",
+                words: [
+                    {k: "업무", m: "កិច្ចការ/ការងារ"},
+                    {k: "스트레스", m: "ភាពតានតឹង"},
+                    {k: "쌓이다", m: "គរឡើង/សន្សំឡើង"}
+                ]
+            },
+            {
+                q: "그는 친구의 비밀을 남에게 ( ) 버렸다.",
+                t: "គេបាន ( ) ការសម្ងាត់របស់មិត្តភក្តិទៅឱ្យអ្នកដទៃបាត់ទៅហើយ។",
+                options: ["말해", "말하고", "말하지", "말하도록"],
+                optionsT: ["និយាយ (ភ្ជាប់ជាមួយ -아/어 버리다)", "និយាយ (ភ្ជាប់ជាមួយ -고)", "និយាយ (Negative)", "ដើម្បីឱ្យនិយាយ"],
+                correct: 0,
+                explain: "វេយ្យាករណ៍ '-아/어 버리다' បង្ហាញពីសកម្មភាពដែលបានបញ្ចប់ទាំងស្រុង ដោយបន្សល់ទុកនូវអារម្មណ៍ស្តាយក្រោយ ឬធូរស្រាល។",
+                words: [
+                    {k: "비밀", m: "ការសម្ងាត់"},
+                    {k: "남", m: "អ្នកដទៃ"},
+                    {k: "말해 버리다", m: "និយាយបាត់ទៅហើយ (ស្តាយក្រោយ)"}
+                ]
+            },
+            {
+                q: "직장 동료와 갈등이 생기면 서로 대화를 통해 ( ) 것이 중요하다.",
+                t: "ប្រសិនបើមានជម្លោះជាមួយមិត្តរួមការងារ ការ ( ) តាមរយៈការសន្ទនាគ្នាទៅវិញទៅមកគឺជារឿងសំខាន់។",
+                options: ["푸는", "쌓는", "피하는", "모르는"],
+                optionsT: ["ដោះស្រាយ/បន្ធូរបន្ថយ", "សន្សំ/គរឡើង", "ជៀសវាង", "មិនដឹង"],
+                correct: 0,
+                explain: "ជម្លោះ (갈등) ត្រូវតែ '풀다' (ដោះស្រាយ/បន្ធូរបន្ថយ)។",
+                words: [
+                    {k: "동료", m: "មិត្តរួមការងារ"},
+                    {k: "통해", m: "តាមរយៈ"},
+                    {k: "중요하다", m: "សំខាន់"}
+                ]
+            },
+            {
+                q: "갑자기 비가 오는 것을 보니 오늘 날씨가 ( ).",
+                t: "ឃើញភ្លៀងធ្លាក់មកភ្លាមៗបែបនេះ ប្រហែលជាអាកាសធាតុថ្ងៃនេះ ( )។",
+                options: ["안 좋나 보다", "안 좋았나 보다", "안 좋을 거다", "안 좋아진다"],
+                optionsT: ["មើលទៅដូចជាមិនល្អ (បច្ចុប្បន្ន)", "មើលទៅដូចជាមិនល្អ (អតីត)", "នឹងមិនល្អ", "ប្រែជាមិនល្អ"],
+                correct: 0,
+                explain: "'-나 보다' ប្រើសម្រាប់ស្មានផ្អែកលើភស្តុតាងដែលឃើញផ្ទាល់ភ្នែកក្នុងពេលបច្ចុប្បន្ន។",
+                words: [
+                    {k: "갑자기", m: "ភ្លាមៗ"},
+                    {k: "비가 오다", m: "ភ្លៀងធ្លាក់"},
+                    {k: "날씨", m: "អាកាសធាតុ"}
+                ]
+            },
+            {
+                q: "아무리 바빠도 부모님께 안부 전화를 ( ) 한다.",
+                t: "ទោះបីជាមមាញឹកយ៉ាងណាក៏ដោយ ក៏ ( ) តេទៅសួរសុខទុក្ខឪពុកម្ដាយដែរ។",
+                options: ["드리기만", "드리곤", "드리도록", "드리기로"],
+                optionsT: ["គ្រាន់តែជូន...", "តែងតែជូន... (ទម្លាប់)", "ដើម្បីឱ្យជូន...", "សម្រេចចិត្តជូន..."],
+                correct: 1,
+                explain: "'-곤 하다' បង្ហាញពីទម្លាប់ដែលតែងតែធ្វើជាប្រចាំ។",
+                words: [
+                    {k: "아무리 ~어도", m: "ទោះបីជា...យ៉ាងណាក៏ដោយ"},
+                    {k: "안부 전화", m: "ទូរស័ព្ទសួរសុខទុក្ខ"},
+                    {k: "부모님", m: "ឪពុកម្ដាយ"}
+                ]
+            },
+            {
+                q: "어제 너무 피곤해서 씻지도 않고 그냥 ( ).",
+                t: "កាលពីម្សិលមិញហត់ខ្លាំងពេក ក៏ ( ) ដោយមិនទាំងបានលាងខ្លួនប្រាណផង។",
+                options: ["자 버렸다", "자고 싶다", "자야 한다", "자게 됐다"],
+                optionsT: ["ដេកលក់បាត់ទៅហើយ", "ចង់ដេក", "ត្រូវតែដេក", "បានក្លាយជាដេក"],
+                correct: 0,
+                explain: "'-아/어 버리다' ប្រើដើម្បីបញ្ជាក់ពីលទ្ធផលនៃសកម្មភាពដែលកើតឡើងហួសពីការរំពឹងទុក ឬដោយសារហត់ពេក។",
+                words: [
+                    {k: "피곤하다", m: "អស់កម្លាំង/ហត់"},
+                    {k: "씻다", m: "លាង/សម្អាត"},
+                    {k: "그냥", m: "គ្រាន់តែ/ក៏...ទៅ"}
+                ]
+            },
+            {
+                q: "[11-25] 다음 글을 읽고 물음에 답하십시오.\n\n요즘 저는 직장 동료인 민수 씨와 사이가 안 좋습니다. 작은 오해 때문에 말다툼을 한 뒤로 서로 말을 안 하고 있습니다. 하지만 오늘 제가 먼저 민수 씨에게 사과를 하려고 합니다. 갈등을 풀고 다시 예전처럼 친하게 지내고 싶기 때문입니다.\n\n이 글의 내용과 같은 것을 고르십시오.",
+                t: "អានអត្ថបទខាងក្រោម រួចជ្រើសរើសចម្លើយដែលត្រូវនឹងខ្លឹមសារអត្ថបទ។\n\nសព្វថ្ងៃនេះ ខ្ញុំមានទំនាក់ទំនងមិនសូវល្អជាមួយមិត្តរួមការងារឈ្មោះ មីនស៊ូ ទេ។ បន្ទាប់ពីមានការឈ្លោះប្រកែកគ្នាដោយសារការយល់ច្រឡំបន្តិចបន្តួចមក យើងមិនបាននិយាយរកគ្នាទេ។ ប៉ុន្តែថ្ងៃនេះ ខ្ញុំបម្រុងនឹងសុំទោសទៅកាន់មីនស៊ូមុន។ ព្រោះខ្ញុំចង់ដោះស្រាយជម្លោះ និងចង់រាប់អានគ្នាជិតស្និទ្ធដូចដើមវិញ។",
+                options: [
+                    "두 사람은 지금 친하게 지냅니다.",
+                    "민수 씨가 먼저 사과를 했습니다.",
+                    "저는 민수 씨와 화해하고 싶어 합니다.",
+                    "두 사람은 큰 문제 때문에 싸웠습니다."
+                ],
+                optionsT: [
+                    "អ្នកទាំងពីរឥឡូវកំពុងរាប់អានគ្នាជិតស្និទ្ធ។",
+                    "មីនស៊ូបានសុំទោសមុន។",
+                    "ខ្ញុំចង់ផ្សះផ្សាជាមួយមីនស៊ូ។",
+                    "អ្នកទាំងពីរឈ្លោះគ្នាដោយសារបញ្ហាធំ។"
+                ],
+                correct: 2,
+                explain: "នៅក្នុងអត្ថបទ អ្នកសរសេរបានប្រាប់ថាចង់សុំទោសដើម្បីដោះស្រាយជម្លោះ និងចង់ជិតស្និទ្ធដូចដើម ដែលមានន័យថាចង់ផ្សះផ្សា (화해하고 싶어 함)។",
+                words: [
+                    {k: "예전처럼", m: "ដូចកាលពីមុន"},
+                    {k: "친하게 지내다", m: "រាប់អានគ្នាជិតស្និទ្ធ"},
+                    {k: "화해하다", m: "ផ្សះផ្សា"}
+                ]
+            },
+            {
+                q: "저는 스트레스가 쌓이면 매운 음식을 먹거나 노래방에 가서 큰 소리로 노래를 부릅니다. 그렇게 하면 쌓였던 스트레스가 다 ( ). 여러분도 자신만의 스트레스 해소법이 있나요?",
+                t: "នៅពេលដែលខ្ញុំមានស្ត្រេសគរឡើង ខ្ញុំតែងតែញ៉ាំអាហារហឹរ ឬទៅច្រៀងខារ៉ាអូខេខ្លាំងៗ។ ប្រសិនបើធ្វើបែបនោះ ស្ត្រេសដែលបានគរឡើងនឹង ( ) ទាំងអស់។ តើអ្នកទាំងអស់គ្នាមានវិធីដោះស្រាយស្ត្រេសរៀងៗខ្លួនដែរឬទេ?",
+                options: ["쌓입니다", "생깁니다", "풀립니다", "나쁩니다"],
+                optionsT: ["គរឡើង", "កើតឡើង", "ត្រូវបានដោះស្រាយ/រលាយបាត់", "អាក្រក់"],
+                correct: 2,
+                explain: "នៅពេលយើងធ្វើអ្វីមួយដើម្បីកម្ចាត់ស្ត្រេស ស្ត្រេសនោះនឹង '풀리다' (ត្រូវបានដោះស្រាយ/រលាយបាត់)។",
+                words: [
+                    {k: "해소법", m: "វិធីដោះស្រាយ/វិធីកម្ចាត់"},
+                    {k: "매운 음식", m: "អាហារហឹរ"},
+                    {k: "큰 소리로", m: "ដោយសម្លេងខ្លាំងៗ"}
+                ]
+            },
+            {
+                q: "한국 사람들은 거절을 할 때 상대방의 기분이 상하지 않게 노력합니다. 그래서 직접적으로 '아니요'라고 하기보다는 '생각해 볼게요'나 '다음에 해요'라고 말하는 경우가 많습니다.\n\n이 글의 제목으로 알맞은 것은?",
+                t: "ជនជាតិកូរ៉េព្យាយាមមិនឱ្យប៉ះពាល់ដល់អារម្មណ៍ម្ខាងទៀតនៅពេលដែលពួកគេបដិសេធ។ ដូច្នេះជាជាងនិយាយថា 'ទេ' ចំៗ ពួកគេច្រើនតែនិយាយថា 'ចាំខ្ញុំគិតមើលសិន' ឬ 'ចាំលើកក្រោយទៅ'។\n\nតើចំណងជើងណាដែលសមស្របសម្រាប់អត្ថបទនេះ?",
+                options: ["한국의 거절 방법", "한국의 인사 예절", "한국의 사과 방법", "한국의 대화 주제"],
+                optionsT: ["វិធីបដិសេធរបស់កូរ៉េ", "មារយាទក្នុងការសួរសុខទុក្ខ", "វិធីសុំទោសរបស់កូរ៉េ", "ប្រធានបទនៃការសន្ទនារបស់កូរ៉េ"],
+                correct: 0,
+                explain: "អត្ថបទនេះនិយាយអំពីរបៀបដែលជនជាតិកូរ៉េធ្វើការបដិសេធ (거절 방법) ដើម្បីកុំឱ្យម្ខាងទៀតទាស់ចិត្ត។",
+                words: [
+                    {k: "거절", m: "ការបដិសេធ"},
+                    {k: "상대방", m: "ភាគីម្ខាងទៀត"},
+                    {k: "직접적으로", m: "ដោយផ្ទាល់/ចំៗ"}
+                ]
+            },
+            {
+                q: "다음 중 '화해하다'와 뜻이 가장 가까운 상황은 무엇입니까?",
+                t: "តើក្នុងចំណោមស្ថានភាពខាងក្រោម មួយណាដែលមានន័យជិតស្និទ្ធបំផុតទៅនឹងពាក្យ 'ផ្សះផ្សា' (화해하다)?",
+                options: [
+                    "잘못을 인정하고 미안하다고 말한다.",
+                    "서로 싸운 후에 다시 좋게 지내기로 한다.",
+                    "다른 사람의 의견을 듣고 이해한다.",
+                    "친구가 어려울 때 옆에서 도와준다."
+                ],
+                optionsT: [
+                    "ទទួលស្គាល់កំហុស ហើយនិយាយថាសុំទោស។",
+                    "បន្ទាប់ពីឈ្លោះគ្នាហើយ សម្រេចចិត្តរាប់អានគ្នាឱ្យល្អវិញ។",
+                    "ស្ដាប់មតិអ្នកដទៃហើយយល់យោគ។",
+                    "ជួយមិត្តភក្តិនៅពេលដែលគេមានការលំបាក។"
+                ],
+                correct: 1,
+                explain: "ការផ្សះផ្សា (화해하다) គឺជាការព្រមព្រៀងគ្នារាប់អានគ្នាឱ្យល្អឡើងវិញក្រោយពេលមានជម្លោះ។",
+                words: [
+                    {k: "인정하다", m: "ទទួលស្គាល់"},
+                    {k: "의견", m: "មតិ/យោបល់"},
+                    {k: "상황", m: "ស្ថានភាព"}
+                ]
+            },
+            {
+                q: "저는 한국에 온 지 얼마 안 되었을 때 문화 차이 때문에 당황한 적이 많습니다. 신발을 신고 집에 들어가는 실수를 하기도 했습니다. 하지만 지금은 한국 문화에 많이 익숙해졌습니다.\n\n이 사람의 현재 상태는?",
+                t: "កាលដែលខ្ញុំមកកូរ៉េដំបូងៗ ខ្ញុំធ្លាប់ស្លន់ស្លោជាច្រើនដងដោយសារតែភាពខុសគ្នានៃវប្បធម៌។ ខ្ញុំថែមទាំងធ្លាប់ធ្វើខុសដោយពាក់ស្បែកជើងចូលក្នុងផ្ទះទៀតផង។ ប៉ុន្តែឥឡូវនេះ ខ្ញុំបានស៊ាំនឹងវប្បធម៌កូរ៉េច្រើនហើយ។\n\nតើស្ថានភាពបច្ចុប្បន្នរបស់បុគ្គលនេះគឺជាអ្វី?",
+                options: ["한국 문화를 잘 모른다.", "신발을 신고 집에 들어간다.", "한국 문화에 적응했다.", "문화 차이 때문에 화가 났다."],
+                optionsT: ["មិនសូវដឹងពីវប្បធម៌កូរ៉េ។", "ពាក់ស្បែកជើងចូលក្នុងផ្ទះ។", "បានសម្របខ្លួននឹងវប្បធម៌កូរ៉េហើយ។", "ខឹងដោយសារតែភាពខុសគ្នានៃវប្បធម៌។"],
+                correct: 2,
+                explain: "ពាក្យថា '익숙해졌다' (បានស៊ាំហើយ) មានន័យថា '적응했다' (បានសម្របខ្លួនបានហើយ)។",
+                words: [
+                    {k: "당황하다", m: "ស្លន់ស្លោ/ច្របូកច្របល់"},
+                    {k: "익숙해지다", m: "ស៊ាំ/ថ្នឹក"},
+                    {k: "적응하다", m: "សម្របខ្លួន"}
+                ]
+            },
+            {
+                q: "고향 친구와 자주 연락을 ( ) 하지만, 요즘은 바빠서 잘 못 합니다.",
+                t: "ខ្ញុំ ( ) ទាក់ទងទៅមិត្តភក្តិនៅស្រុកកំណើតជាញឹកញាប់ ប៉ុន្តែសព្វថ្ងៃរវល់ពេកក៏មិនសូវបានធ្វើ។",
+                options: ["하기도", "하느라고", "하도록", "해야"],
+                optionsT: ["តែងតែធ្វើ... (ភ្ជាប់ជាមួយ -곤 하다)", "ដោយសារតែរវល់ធ្វើ...", "ដើម្បីឱ្យធ្វើ...", "ត្រូវតែធ្វើ"],
+                correct: 0,
+                explain: "លំនាំពេញគឺ '하곤 하다' ប៉ុន្តែក្នុងជម្រើស '하기도 (한다)' ក៏អាចប្រើក្នុងន័យបង្ហាញសកម្មភាពដែលកើតឡើងជាទម្លាប់ខ្លះៗដែរ។ ទោះយ៉ាងណា ក្នុងបរិបទនេះ គេចង់បញ្ជាក់ពីទម្លាប់កាលពីមុន។",
+                words: [
+                    {k: "연락", m: "ការទាក់ទង"},
+                    {k: "자주", m: "ញឹកញាប់"},
+                    {k: "바쁘다", m: "រវល់"}
+                ]
+            },
+            {
+                q: "친구에게 빌린 책을 잃어버려서 친구가 ( ) 봐요. 전화를 안 받네요.",
+                t: "ដោយសារតែធ្វើឱ្យបាត់សៀវភៅដែលខ្ចីពីមិត្តភក្តិ មើលទៅប្រហែលជាមិត្តភក្តិ ( ) ហើយ។ គេមិនទទួលទូរស័ព្ទសោះ។",
+                options: ["화났나", "화나나", "화날까", "화내나"],
+                optionsT: ["មើលទៅដូចជាបានខឹង (Past logic)", "មើលទៅកំពុងខឹង", "តើនឹងខឹងឬ?", "តើបញ្ចេញកំហឹងឬ?"],
+                correct: 0,
+                explain: "មិត្តភក្តិមិនទទួលទូរស័ព្ទ គឺជាភស្តុតាងដែលនាំឱ្យយើងស្មានថាគេ 'បានខឹងរួចទៅហើយ' (화났나 보다)។",
+                words: [
+                    {k: "빌리다", m: "ខ្ចី"},
+                    {k: "잃어버리다", m: "ធ្វើឱ្យបាត់"},
+                    {k: "전화를 받다", m: "ទទួលទូរស័ព្ទ"}
+                ]
+            },
+            {
+                q: "스트레스가 쌓였을 때 그냥 ( ) 두면 병이 될 수 있습니다.",
+                t: "នៅពេលដែលស្ត្រេសគរឡើង ប្រសិនបើ ( ) ទុកវាចោលបែបនោះ វានឹងអាចក្លាយជាជំងឺ។",
+                options: ["내버려", "해소해", "풀어", "참아"],
+                optionsT: ["បណ្ដោយ/ទុកចោល", "ដោះស្រាយ/កម្ចាត់", "ដោះស្រាយ/បន្ធូរ", "អត់ធ្មត់"],
+                correct: 0,
+                explain: "ពាក្យ '내버려 두다' មានន័យថា ទុកចោលមិនខ្វល់ខ្វាយ។",
+                words: [
+                    {k: "내버려 두다", m: "ទុកចោល/មិនអើពើ"},
+                    {k: "병", m: "ជំងឺ"},
+                    {k: "그냥", m: "គ្រាន់តែ/អញ្ចឹងឯង"}
+                ]
+            },
+            {
+                q: "두 사람은 어제 ( ) 화해를 했습니다.",
+                t: "អ្នកទាំងពីរបាន ( ) រួចផ្សះផ្សាគ្នាហើយកាលពីម្សិលមិញ។",
+                options: ["말다툼하고", "말다툼하다가", "말다툼하더니", "말다툼하면서"],
+                optionsT: ["ឈ្លោះគ្នាហើយ (បន្តបន្ទាប់)", "កំពុងតែឈ្លោះគ្នាក៏ (ប្ដូរសកម្មភាព)", "ឃើញឈ្លោះគ្នាសោះឥឡូវ...", "បណ្ដើរ...បណ្ដើរ"],
+                correct: 1,
+                explain: "'-다가' ប្រើនៅពេលសកម្មភាពមួយកំពុងកើតឡើង ហើយមានសកម្មភាពមួយទៀតមកកាត់ផ្ដាច់ ឬប្ដូរស្ថានភាព។",
+                words: [
+                    {k: "말다툼하다", m: "ឈ្លោះប្រកែក"},
+                    {k: "화해하다", m: "ផ្សះផ្សា"},
+                    {k: "어제", m: "ម្សិលមិញ"}
+                ]
+            },
+            {
+                q: "한국어 실력을 ( ) 위해서 매일 한국 드라마를 봅니다.",
+                t: "ដើម្បី ( ) សមត្ថភាពភាសាកូរ៉េ ខ្ញុំមើលរឿងភាគកូរ៉េរាល់ថ្ងៃ។",
+                options: ["향상시키기", "해소하기", "무시하기", "참기"],
+                optionsT: ["ធ្វើឱ្យរីកចម្រើន/អភិវឌ្ឍ", "ដោះស្រាយ/កម្ចាត់", "មើលងាយ/មិនអើពើ", "អត់ធ្មត់"],
+                correct: 0,
+                explain: "សមត្ថភាព (실력) ត្រូវប្រើជាមួយពាក្យ '향상시키다' (ធ្វើឱ្យរីកចម្រើន)។",
+                words: [
+                    {k: "실력", m: "សមត្ថភាព"},
+                    {k: "매일", m: "រាល់ថ្ងៃ"},
+                    {k: "위해서", m: "ដើម្បី"}
+                ]
+            },
+            {
+                q: "오해가 생기면 바로 ( ) 것이 좋습니다. 시간이 지나면 해결하기 어렵습니다.",
+                t: "នៅពេលមានការយល់ច្រឡំ ការ ( ) ភ្លាមៗគឺជាការល្អ។ បើទុកឱ្យពេលវេលាកន្លងផុតទៅ វានឹងពិបាកដោះស្រាយ។",
+                options: ["푸는", "쌓는", "참는", "피하는"],
+                optionsT: ["ដោះស្រាយ/បកស្រាយ", "សន្សំ/គរឡើង", "អត់ធ្មត់", "ជៀសវាង"],
+                correct: 0,
+                explain: "ការយល់ច្រឡំ (오해) គួរតែត្រូវបាន '풀다' (បកស្រាយ/ដោះស្រាយ) ភ្លាមៗ។",
+                words: [
+                    {k: "바로", m: "ភ្លាមៗ"},
+                    {k: "지나다", m: "កន្លងផុត"},
+                    {k: "어렵다", m: "ពិបាក"}
+                ]
+            },
+            {
+                q: "동료가 업무를 도와준 덕분에 일을 빨리 ( ) 버렸다.",
+                t: "ដោយសារតែមិត្តរួមការងារបានជួយកិច្ចការ ទើបខ្ញុំ ( ) ការងាររួចរាល់យ៉ាងលឿន។",
+                options: ["끝내", "끝내고", "끝내지", "끝내니까"],
+                optionsT: ["បញ្ចប់ (ភ្ជាប់ -어 버렸다)", "បញ្ចប់ហើយ", "មិនបញ្ចប់", "ដោយសារបញ្ចប់"],
+                correct: 0,
+                explain: "'-아/어 버리다' ក្នុងន័យនេះបង្ហាញពីអារម្មណ៍ធូរស្រាលក្រោយពេលបញ្ចប់ការងារ។",
+                words: [
+                    {k: "덕분에", m: "ដោយសារតែ (ន័យល្អ)"},
+                    {k: "빨리", m: "យ៉ាងលឿន"},
+                    {k: "끝내다", m: "បញ្ចប់"}
+                ]
+            },
+            {
+                q: "사람들과 ( )을 잘 유지하려면 다른 사람의 말을 잘 들어야 합니다.",
+                t: "ដើម្បីរក្សា ( ) ឱ្យបានល្អជាមួយមនុស្សជុំវិញខ្លួន យើងត្រូវស្ដាប់ពាក្យសម្ដីអ្នកដទៃឱ្យបានល្អ។",
+                options: ["관계", "오해", "갈등", "불만"],
+                optionsT: ["ទំនាក់ទំនង", "ការយល់ច្រឡំ", "ជម្លោះ", "ការមិនពេញចិត្ត"],
+                correct: 0,
+                explain: "យើងត្រូវរក្សា '관계' (ទំនាក់ទំនង) ឱ្យបានល្អតាមរយៈការស្ដាប់គ្នា។",
+                words: [
+                    {k: "유지하다", m: "រក្សាទុក"},
+                    {k: "듣다", m: "ស្ដាប់"},
+                    {k: "사람들", m: "មនុស្សម្នា"}
+                ]
+            },
+            {
+                q: "성격이 ( ) 편이라서 화가 나도 밖으로 잘 표현하지 않습니다.",
+                t: "ដោយសារតែខ្ញុំជាមនុស្សមានចរិត ( ) ខ្ញុំមិនសូវបញ្ចេញកំហឹងមកក្រៅទេ ទោះបីជាខឹងក៏ដោយ។",
+                options: ["내성적인", "외향적인", "급한", "활발한"],
+                optionsT: ["ដែលអៀនខ្មាស/មិនសូវមាត់", "ដែលចូលចិត្តសង្គម/រហ័សរហួន", "ដែលប្រញាប់ប្រញាល់", "ដែលរស់រវើក"],
+                correct: 0,
+                explain: "មនុស្សដែលមានចរិត '내성적' (Introvert) ច្រើនតែមិនសូវបញ្ចេញអារម្មណ៍មកក្រៅទេ។",
+                words: [
+                    {k: "성격", m: "ចរិតលក្ខណៈ"},
+                    {k: "표현하다", m: "បញ្ចេញមតិ/អារម្មណ៍"},
+                    {k: "편이다", m: "ស្ថិតក្នុងចំណោម/រាង...ដែរ"}
+                ]
+            },
+            {
+                q: "갈등이 생겼을 때 자신의 잘못을 ( ) 사과하는 용기가 필요합니다.",
+                t: "នៅពេលមានជម្លោះ យើងត្រូវការសេចក្តីក្លាហានដើម្បី ( ) កំហុសរបស់ខ្លួនឯង ហើយសុំទោស។",
+                options: ["인정하고", "무시하고", "숨기고", "잊어버리고"],
+                optionsT: ["ទទួលស្គាល់ហើយ...", "មិនអើពើហើយ...", "លាក់បាំងហើយ...", "ភ្លេចចោលហើយ..."],
+                correct: 0,
+                explain: "ការទទួលស្គាល់កំហុស (잘못을 인정하다) គឺជាជំហានដំបូងនៃការដោះស្រាយជម្លោះ។",
+                words: [
+                    {k: "용기", m: "សេចក្តីក្លាហាន"},
+                    {k: "필요하다", m: "ត្រូវការ"},
+                    {k: "사과하다", m: "សុំទោស"}
+                ]
+            },
+            {
+                q: "[26-30] 한국 사회와 문화에 대한 설명으로 옳은 것을 고르십시오.\n\n한국의 직장 문화에 대한 설명으로 옳은 것은 무엇입니까?",
+                t: "ជ្រើសរើសចម្លើយដែលត្រឹមត្រូវអំពីសង្គម និងវប្បធម៌កូរ៉េ។\nតើចំណុចណាដែលត្រឹមត្រូវអំពីវប្បធម៌ការងារនៅកូរ៉េ?",
+                options: [
+                    "상사에게는 직함 대신 이름을 부릅니다.",
+                    "회식은 직장 동료와의 관계에 도움이 안 됩니다.",
+                    "출근 시간보다 10분 정도 일찍 도착하는 것이 좋습니다.",
+                    "근무 시간에는 사적인 전화를 자유롭게 해도 됩니다."
+                ],
+                optionsT: [
+                    "ហៅឈ្មោះចៅហ្វាយនាយជំនួសឱ្យតំណែង។",
+                    "ការជួបជុំគ្នាទទួលទានអាហារ (ហ្វេស៊ិក) មិនជួយដល់ទំនាក់ទំនងទេ។",
+                    "ការមកដល់កន្លែងធ្វើការមុន ១០ នាទីគឺជាការល្អ។",
+                    "ក្នុងម៉ោងធ្វើការ អាចតេឡេហ្វូនរឿងផ្ទាល់ខ្លួនដោយសេរី។"
+                ],
+                correct: 2,
+                explain: "នៅកូរ៉េ ការមកដល់កន្លែងធ្វើការមុនម៉ោងកំណត់ (ប្រហែល ១០ នាទី) គឺជាមារយាទការងារដ៏សំខាន់។",
+                words: [
+                    {k: "상사", m: "អ្នកដែលមានតំណែងខ្ពស់ជាង/មេ"},
+                    {k: "직함", m: "ឈ្មោះតំណែង"},
+                    {k: "출근 시간", m: "ម៉ោងចូលធ្វើការ"}
+                ]
+            },
+            {
+                q: "한국의 '빨리빨리' 문화에 대한 설명으로 옳지 <u>않은</u> 것은 무엇입니까?",
+                t: "តើចំណុចណាដែល <u>មិន</u> ត្រឹមត្រូវអំពីវប្បធម៌ 'បាលីបាលី' (លឿនៗ) របស់កូរ៉េ?",
+                options: [
+                    "한국의 빠른 경제 성장에 도움을 주었습니다.",
+                    "외국인들에게는 가끔 스트레스가 되기도 합니다.",
+                    "음식점이나 은행 등에서 일 처리가 매우 빠릅니다.",
+                    "한국 사람들은 항상 느긋하게 일하는 것을 좋아합니다."
+                ],
+                optionsT: [
+                    "វាបានជួយដល់ការរីកចម្រើនសេដ្ឋកិច្ចយ៉ាងលឿន។",
+                    "ជួនកាលវាធ្វើឱ្យជនបរទេសមានស្ត្រេស។",
+                    "ការធ្វើការនៅហាងអាហារ ឬធនាគារគឺលឿនខ្លាំងណាស់។",
+                    "ជនជាតិកូរ៉េចូលចិត្តធ្វើការងារបែបយឺតៗត្រេតត្រតជានិច្ច។"
+                ],
+                correct: 3,
+                explain: "វប្បធម៌ 'បាលីបាលី' គឺផ្ទុយពីការធ្វើការបែប '느긋하다' (ត្រេតត្រត/យឺតៗ)។",
+                words: [
+                    {k: "경제 성장", m: "ការរីកចម្រើនសេដ្ឋកិច្ច"},
+                    {k: "일 처리", m: "ការដោះស្រាយការងារ"},
+                    {k: "느긋하다", m: "យឺតៗ/មិនប្រញាប់"}
+                ]
+            },
+            {
+                q: "한국의 예절 중 '높임말'에 대한 설명으로 옳은 것은?",
+                t: "តើចំណុចណាដែលត្រឹមត្រូវអំពី 'ពាក្យគួរសម' (នុបភីមម៉ាល់) នៅក្នុងមារយាទកូរ៉េ?",
+                options: [
+                    "친한 친구 사이에도 항상 높임말을 써야 합니다.",
+                    "처음 만난 사람에게는 보통 높임말을 사용합니다.",
+                    "자신보다 나이가 어린 사람에게는 무조건 높임말을 씁니다.",
+                    "가족끼리는 절대 높임말을 사용하지 않습니다."
+                ],
+                optionsT: [
+                    "មិត្តភក្តិជិតស្និទ្ធក៏ត្រូវតែប្រើពាក្យគួរសមជានិច្ចដែរ។",
+                    "ចំពោះអ្នកដែលជួបគ្នាដំបូង ជាធម្មតាត្រូវប្រើពាក្យគួរសម។",
+                    "ចំពោះអ្នកដែលក្មេងជាងខ្លួន ត្រូវតែប្រើពាក្យគួរសមដាច់ខាត។",
+                    "ក្នុងគ្រួសារ មិនប្រើពាក្យគួរសមទាល់តែសោះ។"
+                ],
+                correct: 1,
+                explain: "នៅកូរ៉េ នៅពេលជួបគ្នាដំបូង ទោះបីជាអាយុប្រហាក់ប្រហែលគ្នាក៏ដោយ ក៏ត្រូវប្រើពាក្យគួរសមដើម្បីផ្ដល់កិត្តិយស។",
+                words: [
+                    {k: "높임말", m: "ពាក្យគួរសម/ពាក្យប្រើជាមួយអ្នកធំ"},
+                    {k: "보통", m: "ជាធម្មតា"},
+                    {k: "사용하다", m: "ប្រើប្រាស់"}
+                ]
+            },
+            {
+                q: "한국의 한류(Hallyu) 문화에 대한 설명으로 옳은 것은?",
+                t: "តើចំណុចណាដែលត្រឹមត្រូវអំពីវប្បធម៌ 'ហាន់ល្យូ' (Hallyu - រលកវប្បធម៌កូរ៉េ)?",
+                options: [
+                    "한국 안에서만 유행하는 문화입니다.",
+                    "드라마, K-Pop, 음식 등 다양한 분야를 포함합니다.",
+                    "한국어 교육에는 전혀 영향을 주지 않았습니다.",
+                    "최근에는 외국인들의 관심이 줄어들고 있습니다."
+                ],
+                optionsT: [
+                    "វាជាវប្បធម៌ដែលពេញនិយមតែនៅក្នុងប្រទេសកូរ៉េប៉ុណ្ណោះ។",
+                    "វារួមបញ្ចូលវិស័យជាច្រើនដូចជា រឿងភាគ, K-Pop, អាហារ ជាដើម។",
+                    "វាមិនមានឥទ្ធិពលអ្វីទាល់តែសោះដល់ការអប់រំភាសាកូរ៉េ។",
+                    "ថ្មីៗនេះ ចំណាប់អារម្មណ៍របស់ជនបរទេសកំពុងតែធ្លាក់ចុះ។"
+                ],
+                correct: 1,
+                explain: "Hallyu គ្របដណ្ដប់លើវិស័យជាច្រើន មិនមែនតែចម្រៀង ឬរឿងនោះទេ ប៉ុន្តែថែមទាំងអាហារ និងសម្រស់ផងដែរ។",
+                words: [
+                    {k: "유행하다", m: "ពេញនិយម/ទាន់សម័យ"},
+                    {k: "포함하다", m: "រួមបញ្ចូល"},
+                    {k: "영향", m: "ឥទ្ធិពល"}
+                ]
+            },
+            {
+                q: "한국의 주거 문화 중 '전세'에 대한 설명으로 옳은 것은?",
+                t: "តើចំណុចណាដែលត្រឹមត្រូវអំពី 'ជុនសេ' (Chonse) នៅក្នុងវប្បធម៌ស្នាក់នៅរបស់កូរ៉េ?",
+                options: [
+                    "매달 집세를 주인에게 내는 방식입니다.",
+                    "집값의 일정 금액을 보증금으로 맡기고 사는 방식입니다.",
+                    "정부에서 무료로 집을 빌려주는 제도입니다.",
+                    "집을 완전히 사서 자신의 명의로 하는 것입니다."
+                ],
+                optionsT: [
+                    "ជាការបង់ថ្លៃផ្ទះឱ្យម្ចាស់ផ្ទះរាល់ខែ។",
+                    "ជាការដាក់ប្រាក់កក់មួយចំនួនធំទុកឱ្យម្ចាស់ផ្ទះ រួចរស់នៅដោយមិនបង់ថ្លៃខែ។",
+                    "ជាប្រព័ន្ធដែលរដ្ឋាភិបាលឱ្យខ្ចីផ្ទះនៅដោយឥតគិតថ្លៃ។",
+                    "ជាការទិញផ្ទះផ្ដាច់ធ្វើជាកម្មសិទ្ធិផ្ទាល់ខ្លួន។"
+                ],
+                correct: 1,
+                explain: "전세 (ជុនសេ) គឺជាការដាក់ប្រាក់កក់មួយចំនួនធំទៅឱ្យម្ចាស់ផ្ទះ ហើយរស់នៅដោយមិនបង់ថ្លៃឈ្នួលប្រចាំខែ (គ្រាន់តែបង់ថ្លៃទឹកភ្លើង)។",
+                words: [
+                    {k: "보증금", m: "ប្រាក់កក់"},
+                    {k: "방식", m: "វិធីសាស្ត្រ/របៀប"},
+                    {k: "정부", m: "រដ្ឋាភិបាល"}
+                ]
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+        let userAnswers = [];
+        let isReviewMode = false;
+        let audioInstance = null;
+
+        function startQuiz() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            isAnswered = false;
+            const q = quizData[currentQuestionIndex];
+            
+            document.getElementById('current-q-num').innerText = currentQuestionIndex + 1;
+            document.getElementById('progress-bar').style.width = ((currentQuestionIndex + 1) / 30 * 100) + "%";
+            
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('question-trans').innerText = q.t;
+            document.getElementById('question-trans').classList.add('hidden'); // Reset for each question
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "answer-btn w-full p-4 text-left border-2 border-gray-200 rounded-2xl hover:border-indigo-400 hover:bg-indigo-50 flex flex-col";
+                btn.innerHTML = `<span class="font-bold text-gray-800">${index + 1}. ${opt}</span>
+                                <span class="option-trans hidden text-xs text-indigo-500 mt-1">${q.optionsT[index]}</span>`;
+                btn.onclick = () => selectAnswer(index);
+                container.appendChild(btn);
+            });
+
+            document.getElementById('explanation-area').classList.add('hidden');
+            resetPowerUpUI();
+            stopAudio();
+        }
+
+        function selectAnswer(index) {
+            if (isAnswered) return;
+            isAnswered = true;
+            
+            const q = quizData[currentQuestionIndex];
+            userAnswers[currentQuestionIndex] = index;
+            
+            const buttons = document.querySelectorAll('.answer-btn');
+            
+            // Show correct/wrong colors
+            buttons.forEach((btn, i) => {
+                btn.onclick = null; // Disable further clicks
+                if (i === q.correct) {
+                    btn.classList.add('bg-green-100', 'border-green-500');
+                    if (i === index) score++;
+                } else if (i === index) {
+                    btn.classList.add('bg-red-100', 'border-red-500');
+                }
+            });
+
+            revealExplanation();
+        }
+
+        function revealExplanation() {
+            const q = quizData[currentQuestionIndex];
+            
+            // Reveal Khmer translations
+            document.getElementById('question-trans').classList.remove('hidden');
+            document.querySelectorAll('.option-trans').forEach(el => el.classList.remove('hidden'));
+            
+            // Set explanation content
+            document.getElementById('explanation-text').innerText = q.explain;
+            
+            const breakdown = document.getElementById('word-breakdown');
+            breakdown.innerHTML = '<div class="font-bold text-gray-700 mb-1">បំបែកពាក្យសព្ទ៖</div>';
+            q.words.forEach(w => {
+                breakdown.innerHTML += `<div class="flex justify-between border-b border-gray-50 pb-1 mb-1">
+                                            <span class="font-bold text-indigo-600">${w.k}</span>
+                                            <span class="text-gray-500">${w.m}</span>
+                                        </div>`;
+            });
+
+            document.getElementById('explanation-area').classList.remove('hidden');
+            document.getElementById('explanation-area').scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+            
+            if (score >= 25) {
+                document.getElementById('score-emoji').innerText = "🥳 ផ្ដាច់ព្រ័ត្រ!";
+            } else if (score >= 15) {
+                document.getElementById('score-emoji').innerText = "👍 ល្អបង្គួរ!";
+            } else {
+                document.getElementById('score-emoji').innerText = "💪 ព្យាយាមបន្ថែម!";
+            }
+        }
+
+        function reviewAnswers() {
+            isReviewMode = true;
+            currentQuestionIndex = 0;
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            
+            showReviewQuestion();
+        }
+
+        function showReviewQuestion() {
+            showQuestion();
+            const q = quizData[currentQuestionIndex];
+            const userIdx = userAnswers[currentQuestionIndex];
+            
+            const buttons = document.querySelectorAll('.answer-btn');
+            buttons.forEach((btn, i) => {
+                btn.onclick = null;
+                if (i === q.correct) {
+                    btn.classList.add('bg-green-100', 'border-green-500');
+                } else if (i === userIdx) {
+                    btn.classList.add('bg-red-100', 'border-red-500');
+                }
+            });
+            
+            revealExplanation();
+        }
+
+        // --- POWER UPS ---
+        function powerUpTranslateQ() {
+            document.getElementById('question-trans').classList.remove('hidden');
+            document.getElementById('p-trans-q').classList.add('power-up-active');
+        }
+
+        function powerUpFiftyFifty() {
+            if (isAnswered) return;
+            const q = quizData[currentQuestionIndex];
+            const buttons = document.querySelectorAll('.answer-btn');
+            let removedCount = 0;
+            
+            // Find 2 wrong answers to hide
+            let indices = [0, 1, 2, 3].filter(i => i !== q.correct);
+            indices = indices.sort(() => Math.random() - 0.5).slice(0, 2);
+            
+            indices.forEach(idx => {
+                buttons[idx].style.opacity = '0.2';
+                buttons[idx].style.pointerEvents = 'none';
+            });
+            
+            document.getElementById('p-5050').classList.add('power-up-active');
+        }
+
+        function powerUpTranslateA() {
+            document.querySelectorAll('.option-trans').forEach(el => el.classList.remove('hidden'));
+            document.getElementById('p-trans-a').classList.add('power-up-active');
+        }
+
+        function resetPowerUpUI() {
+            document.getElementById('p-trans-q').classList.remove('power-up-active');
+            document.getElementById('p-5050').classList.remove('power-up-active');
+            document.getElementById('p-trans-a').classList.remove('power-up-active');
+        }
+
+        // --- AUDIO ENGINE ---
+        function toggleAudio() {
+            if (audioInstance && !audioInstance.paused) {
+                stopAudio();
+                return;
+            }
+            playAudio();
+        }
+
+        function playAudio() {
+            const q = quizData[currentQuestionIndex];
+            // Format text for cleaner TTS (removing markers like [1-10])
+            const cleanText = q.q.replace(/\[.*?\]/g, '').trim();
+            const textToSpeak = cleanText;
+
+            // Step 1: Try Google Translate TTS (Better Quality)
+            const googleTtsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(textToSpeak)}&tl=ko&client=tw-ob`;
+            
+            audioInstance = new Audio(googleTtsUrl);
+            
+            document.getElementById('audio-btn').innerText = "⏹️";
+            
+            audioInstance.play().catch(err => {
+                console.log("Google TTS blocked or failed, falling back to Web Speech API");
+                fallbackSpeak(textToSpeak);
+            });
+
+            audioInstance.onended = () => {
+                document.getElementById('audio-btn').innerText = "🔈";
+            };
+        }
+
+        function stopAudio() {
+            if (audioInstance) {
+                audioInstance.pause();
+                audioInstance.currentTime = 0;
+            }
+            if (window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+            }
+            document.getElementById('audio-btn').innerText = "🔈";
+        }
+
+        function fallbackSpeak(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ko-KR';
+            utterance.rate = 0.9;
+            
+            utterance.onstart = () => {
+                document.getElementById('audio-btn').innerText = "⏹️";
+            };
+            utterance.onend = () => {
+                document.getElementById('audio-btn').innerText = "🔈";
+            };
+            
+            window.speechSynthesis.speak(utterance);
+        }
+    </script>
+</body>
+</html>
